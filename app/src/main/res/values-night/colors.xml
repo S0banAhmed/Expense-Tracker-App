@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary_green">#00897B</color>
+    <color name="primary_green_dark">#005B4F</color>
+    <color name="primary_green_light">#1A332E</color>
+    <item name="input_background" type="color">#1F1F1F</item>
+    <item name="screen_background" type="color">#121212</item>
+    <color name="text_grey">#B0BEC5</color>
+    <color name="text_hint">#78909C</color>
+    <color name="text_navy">#E1F5FE</color>
+    <color name="white">#1E1E1E</color>
+    <color name="black">#FFFFFF</color>
+    <color name="dashboard_card_bg">#1A2127</color>
+</resources>
