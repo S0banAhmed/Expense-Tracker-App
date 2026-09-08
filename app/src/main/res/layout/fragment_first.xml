@@ -150,9 +150,12 @@
                 android:textSize="16sp" />
 
             <ImageView
+                android:id="@+id/iv_show_password"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:src="@drawable/ic_visibility"
+                android:clickable="true"
+                android:focusable="true"
                 app:tint="@color/text_grey" />
         </LinearLayout>
 

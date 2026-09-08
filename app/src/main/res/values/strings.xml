@@ -13,6 +13,7 @@
     <string name="expense_tracker">EXPENSE TRACKER</string>
     <string name="finance_core">Expense Tracker</string>
     <string name="password_placeholder">••••••••</string>
+    <string name="records_title">RECORDS</string>
 
     <!-- Legal & Terms Page -->
     <string name="legal_terms_title">Legal &amp; Terms</string>
@@ -87,5 +88,6 @@
         <item>Entertainment</item>
         <item>Education</item>
         <item>Health</item>
+        <item>Other</item>
     </string-array>
 </resources>

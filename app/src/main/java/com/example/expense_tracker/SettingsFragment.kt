@@ -1,10 +1,13 @@
 package com.example.expense_tracker
 
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
@@ -14,6 +17,7 @@ import androidx.navigation.fragment.findNavController
 import com.example.expense_tracker.databinding.FragmentSettingsBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.UserProfileChangeRequest
 
 class SettingsFragment : Fragment() {
 
@@ -96,9 +100,23 @@ class SettingsFragment : Fragment() {
             .setPositiveButton("Save") { _, _ ->
                 val newName = nameInput.text.toString().trim()
                 if (newName.isNotEmpty()) {
+                    // Update Local Storage
                     preferenceManager.userName = newName
-                    updateUI()
-                    Toast.makeText(requireContext(), "Profile updated locally", Toast.LENGTH_SHORT).show()
+                    
+                    // Update Firebase Profile
+                    val profileUpdates = UserProfileChangeRequest.Builder()
+                        .setDisplayName(newName)
+                        .build()
+
+                    auth.currentUser?.updateProfile(profileUpdates)
+                        ?.addOnCompleteListener { task ->
+                            if (task.isSuccessful) {
+                                updateUI()
+                                Toast.makeText(requireContext(), "Profile updated successfully!", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(requireContext(), "Failed to update profile: ${task.exception?.message}", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                 } else {
                     Toast.makeText(requireContext(), "Name cannot be empty", Toast.LENGTH_SHORT).show()
                 }
@@ -136,25 +154,54 @@ class SettingsFragment : Fragment() {
         val currentPasswordInput = dialogView.findViewById<EditText>(R.id.et_current_password)
         val newPasswordInput = dialogView.findViewById<EditText>(R.id.et_new_password)
         val confirmPasswordInput = dialogView.findViewById<EditText>(R.id.et_confirm_new_password)
+        
+        val ivCurrent = dialogView.findViewById<ImageView>(R.id.iv_show_current_password)
+        val ivNew = dialogView.findViewById<ImageView>(R.id.iv_show_new_password)
+        val ivConfirm = dialogView.findViewById<ImageView>(R.id.iv_show_confirm_password)
 
-        MaterialAlertDialogBuilder(requireContext())
+        var isCurrentVisible = false
+        var isNewVisible = false
+        var isConfirmVisible = false
+
+        ivCurrent?.setOnClickListener {
+            isCurrentVisible = !isCurrentVisible
+            toggleVisibility(currentPasswordInput, ivCurrent, isCurrentVisible)
+        }
+        ivNew?.setOnClickListener {
+            isNewVisible = !isNewVisible
+            toggleVisibility(newPasswordInput, ivNew, isNewVisible)
+        }
+        ivConfirm?.setOnClickListener {
+            isConfirmVisible = !isConfirmVisible
+            toggleVisibility(confirmPasswordInput, ivConfirm, isConfirmVisible)
+        }
+
+        val forgotPasswordText = dialogView.findViewById<TextView>(R.id.tv_forgot_password_link) ?: TextView(requireContext())
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle("Change Password")
             .setView(dialogView)
-            .setPositiveButton("Update") { _, _ ->
+            .setPositiveButton("Update", null)
+            .setNegativeButton("Cancel", null)
+            .create()
+
+        dialog.setOnShowListener {
+            val updateButton = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+            updateButton.setOnClickListener {
                 val currentPassword = currentPasswordInput.text.toString()
                 val newPassword = newPasswordInput.text.toString()
                 val confirmPassword = confirmPasswordInput.text.toString()
                 
-                val userEmail = preferenceManager.userEmail ?: ""
+                val userEmail = auth.currentUser?.email ?: preferenceManager.userEmail ?: ""
                 if (userEmail.isEmpty()) {
                     Toast.makeText(requireContext(), "User session error. Please login again.", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
+                    dialog.dismiss()
+                    return@setOnClickListener
                 }
 
-                // Check if current password is correct locally
                 if (!preferenceManager.checkCredentials(userEmail, currentPassword)) {
                     Toast.makeText(requireContext(), "Incorrect current password", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
+                    return@setOnClickListener
                 }
 
                 if (newPassword.length < 8) {
@@ -162,16 +209,51 @@ class SettingsFragment : Fragment() {
                 } else if (newPassword != confirmPassword) {
                     Toast.makeText(requireContext(), "Passwords do not match", Toast.LENGTH_SHORT).show()
                 } else {
-                    // Update password locally in PreferenceManager
                     preferenceManager.updatePassword(userEmail, newPassword)
-                    Toast.makeText(requireContext(), "Password updated successfully", Toast.LENGTH_SHORT).show()
-
-                    // Also try to update in Firebase if user is logged in there
-                    auth.currentUser?.updatePassword(newPassword)
+                    auth.currentUser?.updatePassword(newPassword)?.addOnCompleteListener { task ->
+                        if (task.isSuccessful) {
+                            Toast.makeText(requireContext(), "Password updated successfully!", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(requireContext(), "Local update done. Cloud error: ${task.exception?.message}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    dialog.dismiss()
                 }
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+        }
+        
+        forgotPasswordText.setOnClickListener {
+            val email = auth.currentUser?.email ?: preferenceManager.userEmail ?: ""
+            if (email.isNotEmpty()) {
+                sendResetEmail(email)
+                dialog.dismiss()
+            } else {
+                Toast.makeText(requireContext(), "Email not found. Please login again.", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        dialog.show()
+    }
+
+    private fun toggleVisibility(editText: EditText, imageView: ImageView, isVisible: Boolean) {
+        if (isVisible) {
+            editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            imageView.setImageResource(R.drawable.ic_visibility_off)
+        } else {
+            editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            imageView.setImageResource(R.drawable.ic_visibility)
+        }
+        editText.setSelection(editText.text.length)
+    }
+
+    private fun sendResetEmail(email: String) {
+        auth.sendPasswordResetEmail(email).addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                Toast.makeText(requireContext(), "Reset link sent to $email. Please check your inbox.", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(requireContext(), "Error: ${task.exception?.message}", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun logout() {

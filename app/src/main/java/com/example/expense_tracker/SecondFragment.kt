@@ -1,6 +1,7 @@
 package com.example.expense_tracker
 
 import android.os.Bundle
+import android.text.InputType
 import android.util.Patterns
 import android.view.LayoutInflater
 import android.view.View
@@ -19,9 +20,11 @@ class SecondFragment : Fragment() {
     private val binding get() = _binding!!
     private lateinit var preferenceManager: PreferenceManager
     
-    // Shared ViewModel for sync
     private val viewModel: TransactionViewModel by activityViewModels()
     private lateinit var auth: FirebaseAuth
+
+    private var isPasswordVisible = false
+    private var isConfirmPasswordVisible = false
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -38,6 +41,32 @@ class SecondFragment : Fragment() {
 
         binding.tvLoginLink.setOnClickListener {
             findNavController().navigate(R.id.action_SecondFragment_to_FirstFragment)
+        }
+
+        // Toggle Password Visibility
+        binding.ivShowPassword.setOnClickListener {
+            isPasswordVisible = !isPasswordVisible
+            if (isPasswordVisible) {
+                binding.etPasswordSignup.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                binding.ivShowPassword.setImageResource(R.drawable.ic_visibility_off)
+            } else {
+                binding.etPasswordSignup.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                binding.ivShowPassword.setImageResource(R.drawable.ic_visibility)
+            }
+            binding.etPasswordSignup.setSelection(binding.etPasswordSignup.text.length)
+        }
+
+        // Toggle Confirm Password Visibility
+        binding.ivShowConfirmPassword.setOnClickListener {
+            isConfirmPasswordVisible = !isConfirmPasswordVisible
+            if (isConfirmPasswordVisible) {
+                binding.etConfirmPassword.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                binding.ivShowConfirmPassword.setImageResource(R.drawable.ic_visibility_off)
+            } else {
+                binding.etConfirmPassword.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                binding.ivShowConfirmPassword.setImageResource(R.drawable.ic_visibility)
+            }
+            binding.etConfirmPassword.setSelection(binding.etConfirmPassword.text.length)
         }
 
         binding.btnSignup.setOnClickListener {
@@ -61,7 +90,6 @@ class SecondFragment : Fragment() {
                             preferenceManager.userEmail = email
                             preferenceManager.isOnboardingComplete = true
                             
-                            // Trigger data sync for the new account
                             viewModel.refreshUser()
                             
                             Toast.makeText(requireContext(), "Account Created!", Toast.LENGTH_SHORT).show()

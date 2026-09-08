@@ -15,7 +15,7 @@
     <item
         android:id="@+id/AnalyticsFragment"
         android:icon="@drawable/ic_analytics"
-        android:title="ANALYTICS" />
+        android:title="@string/records_title" />
     <item
         android:id="@+id/SettingsFragment"
         android:icon="@drawable/ic_profile"

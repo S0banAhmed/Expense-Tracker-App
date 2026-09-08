@@ -15,13 +15,13 @@ data class Transaction(
     val amount: Double = 0.0,
     val date: Long = 0,
     
-    @get:PropertyName("isIncome") 
-    @set:PropertyName("isIncome") 
+    @get:PropertyName("isIncome")
+    @set:PropertyName("isIncome")
     @ColumnInfo(name = "isIncome")
     var isIncome: Boolean = false,
     
-    @get:PropertyName("isSaving") 
-    @set:PropertyName("isSaving") 
+    @get:PropertyName("isSaving")
+    @set:PropertyName("isSaving")
     @ColumnInfo(name = "isSaving")
     var isSaving: Boolean = false
 )
